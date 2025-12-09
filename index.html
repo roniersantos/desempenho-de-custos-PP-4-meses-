@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Análise de Custos | PP Homo & PP Copo — Jul→Out/2025</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --primary-blue:#00549A; --braskem-color:#FFC107; --accent-green:#28a745; --accent-red:#E74C3C;
+      --white:#fff; --light-bg:#F8F9FA; --dark-text:#212529; --light-text:#6c757d; --border:#dee2e6; --shadow:0 4px 15px rgba(0,0,0,.07);
+    }
+    *{box-sizing:border-box}
+    body{font-family:'Poppins',sans-serif;background:var(--light-bg);color:var(--dark-text);margin:0;padding:24px}
+    .container{max-width:1400px;margin:auto}
+    .card{background:var(--white);padding:24px 28px;border-radius:12px;box-shadow:var(--shadow);margin-bottom:22px}
+
+    header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;border-bottom:4px solid var(--primary-blue);padding-bottom:14px}
+    header .logo{max-height:70px}
+    header .title-group{text-align:right}
+    header h1{margin:0;font-size:1.8rem;font-weight:700;color:var(--primary-blue)}
+    header h2{margin:6px 0 0;font-size:1.05rem;font-weight:400;color:var(--light-text)}
+
+    .section-title{font-size:1.5rem;font-weight:600;margin:10px 0 18px}
+    .controls-container{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;margin-top:18px;padding:12px;background:var(--light-bg);border-radius:8px}
+    .control-group{display:flex;gap:10px;align-items:center}
+    .control-group label{font-weight:600}
+    .control-btn{padding:8px 14px;font-size:.95rem;font-weight:500;border:1px solid var(--border);background:var(--white);border-radius:8px;cursor:pointer;transition:.15s}
+    .control-btn.active{background:var(--primary-blue);color:#fff;border-color:var(--primary-blue)}
+    .dolar-display{font-weight:500;font-size:.95rem;text-align:right}
+
+    .chart-container{width:100%;height:430px}
+    .braskem-highlight{font-weight:700;color:var(--braskem-color)}
+
+    .grid-3{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+    .analysis-card{background:var(--light-bg);padding:18px;border-radius:10px;text-align:center}
+    .analysis-card h3{margin:0 0 8px;font-size:1rem;font-weight:600;color:var(--light-text)}
+    .analysis-card .value{font-size:1.6rem;font-weight:700}
+    .analysis-card .subline{margin-top:8px;font-size:1rem;font-weight:600}
+    .analysis-card .positive{color:var(--accent-red)}
+    .analysis-card .negative{color:var(--accent-green)}
+    .analysis-card .supplier{font-size:.95rem;font-weight:400;margin-top:2px;color:#555}
+
+    table{width:100%;border-collapse:collapse;font-size:1rem;margin-top:14px}
+    th,td{padding:12px 14px;text-align:left;border-bottom:1px solid var(--border)}
+    thead th{font-weight:700;color:var(--primary-blue)}
+    tbody tr:nth-child(even){background:var(--light-bg)}
+    .saving-positive{color:var(--accent-green);font-weight:700}
+    .saving-negative{color:var(--accent-red);font-weight:700}
+
+    .bottom-actions{text-align:center;margin-top:12px}
+    .bottom-link-btn{display:inline-block;text-decoration:none;padding:12px 20px;border-radius:10px;border:1px solid var(--primary-blue);color:#fff;background:var(--primary-blue);font-weight:700;box-shadow:0 6px 14px rgba(0,84,154,.25)}
+    .bottom-link-btn:hover{transform:translateY(-1px)}
+    .helper-text{margin-top:8px;color:var(--light-text);font-size:.95rem}
+
+    .local-controls{display:flex;gap:10px;align-items:center;margin:10px 0 0}
+
+    footer{margin-top:28px;padding-top:14px;border-top:1px solid var(--border);font-size:.95rem;color:var(--light-text);text-align:center}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <header>
+        <img src="https://empresas.tramontina.com.br/webruntime/org-asset/ef4c16ca4b/resource/0818c0000030FTI" alt="Logo Tramontina" class="logo">
+        <div class="title-group">
+          <h1>Acompanhamento de custos PP Homo & PP Copo</h1>
+          <h2>Julho a outubro de 2025 (4 meses)</h2>
+        </div>
+      </header>
+    </div>
+
+    <div class="card">
+      <div class="controls-container">
+        <div class="control-group">
+          <label>Selecione o Produto:</label>
+          <button class="control-btn active" data-product="pp_homo">PP Homo</button>
+          <button class="control-btn" data-product="pp_copo">PP Copo</button>
+        </div>
+        <div class="dolar-display" id="dolar-display"></div>
+      </div>
+
+      <h2 class="section-title" id="chart-title"></h2>
+      <div class="chart-container">
+        <canvas id="costChart"></canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="section-title">Análise Comparativa vs. <span class="braskem-highlight">Braskem</span></h2>
+
+      <!-- Botões locais da ANÁLISE (Jul/Ago/Set/Out) -->
+      <div class="local-controls" aria-label="Alternar mês da análise comparativa">
+        <label>Mês (análise):</label>
+        <button class="control-btn" data-bench-month="jul" id="bench-btn-jul">Julho</button>
+        <button class="control-btn" data-bench-month="ago" id="bench-btn-ago">Agosto</button>
+        <button class="control-btn active" data-bench-month="set" id="bench-btn-set">Setembro</button>
+        <button class="control-btn" data-bench-month="out" id="bench-btn-out">Outubro</button>
+      </div>
+
+      <div class="grid-3" style="margin-top:16px">
+        <div class="analysis-card">
+          <h3>Melhor Custo (<span id="bench-month-label-1">Setembro</span>)</h3>
+          <p class="value" id="best-cost">—</p>
+          <p class="supplier" id="best-supplier">—</p>
+          <p class="subline" id="best-vs-braskem">Braskem vs. Melhor: —</p>
+        </div>
+        <div class="analysis-card">
+          <h3>Pior Custo (<span id="bench-month-label-2">Setembro</span>)</h3>
+          <p class="value" id="worst-cost">—</p>
+          <p class="supplier" id="worst-supplier">—</p>
+          <p class="subline" id="worst-vs-braskem">Braskem vs. Pior: —</p>
+        </div>
+        <div class="analysis-card">
+          <h3>Custo Médio (<span id="bench-month-label-3">Setembro</span>)</h3>
+          <p class="value" id="avg-cost">—</p>
+          <p class="supplier">&nbsp;</p>
+          <p class="subline" id="avg-vs-braskem">Braskem vs. Médio: —</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="section-title">Projeção de Custo Evitado (Volume: <span id="volume-label"></span> kg)</h2>
+      <p>Esta tabela calcula a economia potencial ao optar por outros fornecedores em comparação com o preço <strong>mensal</strong> da <span class="braskem-highlight">Braskem</span>.</p>
+
+      <!-- Botões locais da PROJEÇÃO (Jul/Ago/Set/Out) -->
+      <div class="local-controls" aria-label="Alternar mês da projeção">
+        <label>Mês (projeção):</label>
+        <button class="control-btn" data-month="jul" id="proj-btn-jul">Julho</button>
+        <button class="control-btn" data-month="ago" id="proj-btn-ago">Agosto</button>
+        <button class="control-btn active" data-month="set" id="proj-btn-set">Setembro</button>
+        <button class="control-btn" data-month="out" id="proj-btn-out">Outubro</button>
+      </div>
+
+      <table id="saving-table">
+        <thead><tr><th>Fornecedor</th><th>Custo Evitado (R$)</th><th>Custo Evitado (%)</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="bottom-actions">
+        <a class="bottom-link-btn" href="https://docs.google.com/spreadsheets/d/1TzHE_tqyzBTKIendwzTDyEOOa9QYgDbALZ0jM006a4U/edit?usp=sharing" target="_blank" rel="noopener noreferrer">Abrir planilha de base</a>
+        <div class="helper-text">consumo médio mensal de PP validado através do cmp436</div>
+        <div class="helper-text">A análise de entradas conclui um consumo de 88% em homopolímeros e 12% em copolímeros</div>
+      </div>
+    </div>
+
+    <footer>
+      <p>Elaborado por: Ronier Cezar dos Santos</p>
+      <p class="validation-text">Dados validados pelo departamento de compras e importação</p>
+    </footer>
+  </div>
+
+  <script>
+    // ====== Dados (agora com 4 meses) ======
+    const costData = {
+      dolar: { jul: 5.52, ago: 5.44, set: 5.36, out: 5.38 },
+      suppliers: [
+        //            HOMO:               JUL   AGO   SET   OUT         COPO:               JUL   AGO   SET   OUT
+        { name:'Braskem (BR)',  pp_homo_jul:7.78, pp_homo_ago:7.50, pp_homo_set:7.50, pp_homo_out:7.41, pp_copo_jul:8.08, pp_copo_ago:7.90, pp_copo_set:7.81, pp_copo_out:7.55 },
+        { name:'LYB (SAU)',     pp_homo_jul:7.94, pp_homo_ago:7.82, pp_homo_set:6.75, pp_homo_out:6.75, pp_copo_jul:8.63, pp_copo_ago:8.50, pp_copo_set:7.41, pp_copo_out:7.41 },
+        { name:'Borouge (EA)',  pp_homo_jul:7.81, pp_homo_ago:7.69, pp_homo_set:7.41, pp_homo_out:7.41, pp_copo_jul:8.49, pp_copo_ago:8.36, pp_copo_set:7.48, pp_copo_out:7.48 },
+        { name:'Essentia (COL)',pp_homo_jul:7.56, pp_homo_ago:7.43, pp_homo_set:7.30, pp_homo_out:7.25, pp_copo_jul:8.07, pp_copo_ago:8.07, pp_copo_set:7.99, pp_copo_out:7.99 },
+        { name:'Exxon (EUA)',   pp_homo_jul:null, pp_homo_ago:null, pp_homo_set:null, pp_homo_out:null, pp_copo_jul:9.14, pp_copo_ago:9.14, pp_copo_set:8.14, pp_copo_out:8.14 }
+      ]
+    };
+
+    // ====== Estado ======
+    let currentProduct = 'pp_homo';
+    let projectionMonth = 'set';
+    let benchmarkMonth  = 'set';
+    const VOLUME_BY_PRODUCT = { pp_homo: 1100000, pp_copo: 156000 }; // 156 t = 156.000 kg
+    let costChart = null;
+
+    // ====== Helpers ======
+    const formatBRL = (v) => (Number.isFinite(v) ? v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'}) : '—');
+    const formatKG  = (v) => (Number.isFinite(v) ? v.toLocaleString('pt-BR') : '—');
+
+    function setActive(btns, predicate){
+      btns.forEach(btn => btn.classList.toggle('active', predicate(btn)));
+    }
+
+    // ====== Gráfico + título + dólar ======
+    function updateTopSection(){
+      // ativa botões de produto
+      document.querySelectorAll('.control-btn[data-product]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.product === currentProduct);
+      });
+
+      // Dólar médio (4 meses)
+      const d = costData.dolar;
+      document.getElementById('dolar-display').innerText =
+        `Dólar médio: Julho (${formatBRL(d.jul)}) / Agosto (${formatBRL(d.ago)}) / Setembro (${formatBRL(d.set)}) / Outubro (${formatBRL(d.out)})`;
+
+      // título
+      const productTitle = currentProduct === 'pp_homo' ? 'PP Homo' : 'PP Copo';
+      document.getElementById('chart-title').innerHTML =
+        `Curva de Custo por Fornecedor (${productTitle})<br><span style="font-size: 1rem; color: var(--light-text); font-weight: 400;">Valores em R$/KG, peso líquido e sem encargos</span>`;
+
+      const chartCtx = document.getElementById('costChart').getContext('2d');
+
+      const months = ['jul','ago','set','out'];
+      const labels = ['Julho','Agosto','Setembro','Outubro'];
+      const filteredSuppliers = costData.suppliers.filter(s => months.some(m => Number.isFinite(s[`${currentProduct}_${m}`])));
+
+      const datasets = filteredSuppliers.map((s, i) => ({
+        label: s.name,
+        data: months.map(m => s[`${currentProduct}_${m}`]),
+        borderColor: s.name.startsWith('Braskem') ? getComputedStyle(document.documentElement).getPropertyValue('--braskem-color') : `hsl(${200 + i*30},70%,50%)`,
+        borderWidth: s.name.startsWith('Braskem') ? 4 : 2,
+        tension: 0.1,
+        spanGaps: false,
+        fill: false
+      }));
+
+      if (costChart) costChart.destroy();
+      costChart = new Chart(chartCtx, {
+        type: 'line',
+        data: { labels, datasets },
+        options: { responsive:true, maintainAspectRatio:false, plugins:{ legend:{ position:'bottom' } }, scales:{ y:{ title:{ display:true, text:'R$/kg' }}} }
+      });
+
+      updateBenchmarkCards();
+    }
+
+    // ====== Cards da Análise Comparativa ======
+    function updateBenchmarkCards(){
+      const monthMap = {jul:'Julho', ago:'Agosto', set:'Setembro', out:'Outubro'};
+      ['bench-month-label-1','bench-month-label-2','bench-month-label-3'].forEach(id => {
+        const el = document.getElementById(id); if (el) el.textContent = monthMap[benchmarkMonth];
+      });
+
+      const priceKey = `${currentProduct}_${benchmarkMonth}`;
+      const braskem = costData.suppliers.find(s => /braskem/i.test(s.name));
+      const valid = costData.suppliers.filter(s => Number.isFinite(s[priceKey]));
+
+      if (!braskem || !Number.isFinite(braskem[priceKey]) || valid.length === 0){
+        ['best-cost','best-supplier','best-vs-braskem','worst-cost','worst-supplier','worst-vs-braskem','avg-cost','avg-vs-braskem'].forEach(id => {
+          const el = document.getElementById(id); if (el) el.textContent = '—';
+        });
+        return;
+      }
+
+      const prices = valid.map(s => s[priceKey]).sort((a,b)=>a-b);
+      const bestPrice = prices[0];
+      const worstPrice = prices[prices.length-1];
+      const avgPrice = prices.reduce((a,b)=>a+b,0) / prices.length;
+
+      const bestSupplier = valid.find(s => s[priceKey] === bestPrice);
+      const worstSupplier = valid.find(s => s[priceKey] === worstPrice);
+
+      const brk = braskem[priceKey];
+
+      document.getElementById('best-cost').textContent  = formatBRL(bestPrice);
+      document.getElementById('best-supplier').textContent = bestSupplier ? bestSupplier.name : '—';
+      document.getElementById('worst-cost').textContent = formatBRL(worstPrice);
+      document.getElementById('worst-supplier').textContent = worstSupplier ? worstSupplier.name : '—';
+      document.getElementById('avg-cost').textContent   = formatBRL(avgPrice);
+
+      const vsBest = ((brk / bestPrice) - 1) * 100;
+      const vsWorst = ((brk / worstPrice) - 1) * 100;
+      const vsAvg = ((brk / avgPrice) - 1) * 100;
+
+      const bestEl = document.getElementById('best-vs-braskem');
+      const worstEl = document.getElementById('worst-vs-braskem');
+      const avgEl = document.getElementById('avg-vs-braskem');
+
+      const fmt = (n)=>`${n>=0?'+':''}${n.toFixed(1)}%`;
+      bestEl.textContent  = `Braskem vs. Melhor: ${fmt(vsBest)}`;
+      worstEl.textContent = `Braskem vs. Pior: ${fmt(vsWorst)}`;
+      avgEl.textContent   = `Braskem vs. Médio: ${fmt(vsAvg)}`;
+
+      bestEl.className  = `subline ${vsBest>=0?'positive':'negative'}`;
+      worstEl.className = `subline ${vsWorst>=0?'positive':'negative'}`;
+      avgEl.className   = `subline ${vsAvg>=0?'positive':'negative'}`;
+    }
+
+    // ====== Projeção de Custo Evitado ======
+    function updateProjection(){
+      const currentVolume = VOLUME_BY_PRODUCT[currentProduct] || 0;
+      document.getElementById('volume-label').textContent = formatKG(currentVolume);
+
+      const monthBtns = [
+        document.getElementById('proj-btn-jul'),
+        document.getElementById('proj-btn-ago'),
+        document.getElementById('proj-btn-set'),
+        document.getElementById('proj-btn-out')
+      ];
+      setActive(monthBtns, (btn) => btn.dataset.month === projectionMonth);
+
+      const tbody = document.querySelector('#saving-table tbody');
+      tbody.innerHTML = '';
+
+      const braskem = costData.suppliers.find(s => /braskem/i.test(s.name));
+      const priceKey = `${currentProduct}_${projectionMonth}`;
+      const braskemPrice = braskem ? braskem[priceKey] : NaN;
+
+      const validSuppliers = costData.suppliers.filter(s => Number.isFinite(s[priceKey]) && s.name !== braskem?.name);
+
+      validSuppliers.forEach(s => {
+        const supplierPrice = s[priceKey];
+        const savingPerKg = braskemPrice - supplierPrice;
+        const totalSaving = savingPerKg * currentVolume;
+        const percentSaving = (savingPerKg / braskemPrice) * 100;
+
+        const cls = totalSaving >= 0 ? 'saving-positive' : 'saving-negative';
+        const sign = percentSaving >= 0 ? '+' : '';
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${s.name}</td>
+          <td class="${cls}">${formatBRL(totalSaving)}</td>
+          <td class="${cls}">${sign}${percentSaving.toFixed(1)}%</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      if (validSuppliers.length > 0 && Number.isFinite(braskemPrice)) {
+        const avgPrice = validSuppliers.reduce((acc,s)=>acc + s[priceKey], 0) / validSuppliers.length;
+        const savingPerKg = braskemPrice - avgPrice;
+        const totalSaving = savingPerKg * currentVolume;
+        const percentSaving = (savingPerKg / braskemPrice) * 100;
+
+        const cls = totalSaving >= 0 ? 'saving-positive' : 'saving-negative';
+        const sign = percentSaving >= 0 ? '+' : '';
+
+        const trAvg = document.createElement('tr');
+        trAvg.innerHTML = `
+          <td><strong>Custo Médio (todos)</strong></td>
+          <td class="${cls}">${formatBRL(totalSaving)}</td>
+          <td class="${cls}">${sign}${percentSaving.toFixed(1)}%</td>
+        `;
+        tbody.appendChild(trAvg);
+      }
+    }
+
+    // ====== Eventos ======
+    document.querySelectorAll('.control-btn[data-product]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        currentProduct = btn.dataset.product;
+        updateTopSection();
+        updateProjection();
+      });
+    });
+
+    // análise (4 meses)
+    ['jul','ago','set','out'].forEach(m=>{
+      document.getElementById(`bench-btn-${m}`).addEventListener('click', ()=>{
+        benchmarkMonth = m;
+        ['jul','ago','set','out'].forEach(x=>document.getElementById(`bench-btn-${x}`).classList.toggle('active', x===m));
+        updateBenchmarkCards();
+      });
+    });
+
+    // projeção (4 meses)
+    ['jul','ago','set','out'].forEach(m=>{
+      document.getElementById(`proj-btn-${m}`).addEventListener('click', ()=>{
+        projectionMonth = m;
+        updateProjection();
+      });
+    });
+
+    // ====== Init ======
+    window.onload = () => {
+      updateTopSection();
+      updateProjection();
+      updateBenchmarkCards();
+    };
+  </script>
+</body>
+</html>
